@@ -28,7 +28,7 @@
 
 ## Docker
 
-Запуск сервера в контейнері (потрібен запущений `postgres-db` на порту 5432):
+Запуск сервера в контейнері при запущеному `postgres-db` на порту 5432):
 
 ```
 mvn clean package -DskipTests
@@ -43,7 +43,7 @@ docker run -d -p 8080:8080 --name jirarush `
   jirarush
 ```
 
-Змінні оточення (значення задаються на машині, у коді їх немає):
+Змінні оточення :
 `DB_USERNAME`, `DB_PASSWORD`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET`,
 `MAIL_USERNAME`, `MAIL_PASSWORD`.
@@ -58,4 +58,5 @@ docker run -d -p 8080:8080 --name jirarush `
   6.  Рефакторинг `FileUtil#upload` на `java.nio` (`Path`, `Files`).
   8.  Підрахунок часу в роботі та на тестуванні: `ActivityService#getTimeInProgress`, `#getTimeInTesting` + 3 записи `ACTIVITY` у `changelog.sql`.
   9.  `Dockerfile` для основного сервера.
+  10. `docker-compose.yml`: сервер + PostgreSQL + nginx (`config/nginx.conf`).
 ```
