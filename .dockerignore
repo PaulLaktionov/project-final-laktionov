@@ -1,0 +1,4 @@
+# Не надсилати в Docker нічого, крім jar і теки resources
+*
+!target/jira-1.0.jar
+!resources

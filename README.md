@@ -26,5 +26,13 @@
 
 - https://habr.com/ru/articles/259055/
 
+## Doker
+
+Запуск:
+mvn clean package
+-DskipTests
+docker build -t jirarush .
+docker run
+
 Список выполненных задач:
 ...
