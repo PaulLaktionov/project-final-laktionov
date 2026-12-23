@@ -7,7 +7,10 @@ import com.javarush.jira.login.AuthUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.javarush.jira.common.error.NotFoundException;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static com.javarush.jira.bugtracking.task.TaskUtil.getLatestValue;
@@ -73,4 +76,26 @@ public class ActivityService {
             }
         }
     }
+
+    private LocalDateTime getStatusTime(Task task, String status){
+        return handler.getRepository().findAllByTaskIdOrderByUpdatedDesc(task.id())
+                .stream()
+                .filter(a -> status.equals(a.getStatusCode()))
+                .map(Activity::getUpdated)
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("Task " + task.id() + " has no status " + status));
+
+    }
+    public Duration getTimeInProgress(Task task) {
+        LocalDateTime start = getStatusTime(task, "in_progress");
+        LocalDateTime end = getStatusTime(task, "ready_for_review");
+        return Duration.between(start, end);
+    }
+
+    public Duration getTimeInTesting(Task task) {
+        LocalDateTime start = getStatusTime(task, "ready_for_review");
+        LocalDateTime end = getStatusTime(task, "done");
+        return Duration.between(start, end);
+    }
+
 }
