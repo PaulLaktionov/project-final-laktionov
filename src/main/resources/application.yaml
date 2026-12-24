@@ -10,6 +10,8 @@ app:
 spring:
   config:
     import: classpath:secret.properties
+  messages:
+    fallback-to-system-locale: false
   init:
     mode: never
   jpa:
