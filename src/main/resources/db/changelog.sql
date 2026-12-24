@@ -330,10 +330,10 @@ drop index UK_USER_BELONG;
 create unique index UK_USER_BELONG on USER_BELONG (OBJECT_ID, OBJECT_TYPE, USER_ID, USER_TYPE_CODE) where ENDPOINT is null;
 
 --changeset laktionov:add_activity_for_task_timing
---preconditions onFail:MARK_RAN
---precondition-sql-check expectedResult:1 select count(*) from TASK where ID = 89
 
 insert into ACTIVITY (AUTHOR_ID, TASK_ID, UPDATED, STATUS_CODE)
-values (2, 89, '2023-06-14 09:00:00', 'in_progress'),
-       (2, 89, '2023-06-14 13:30:00', 'ready_for_review'),
-       (2, 89, '2023-06-15 10:15:00', 'done');
+select 2, 89, v.UPDATED, v.STATUS_CODE
+from (values (timestamp '2023-06-14 09:00:00', 'in_progress'),
+             (timestamp '2023-06-14 13:30:00', 'ready_for_review'),
+             (timestamp '2023-06-15 10:15:00', 'done')) as v (UPDATED, STATUS_CODE)
+where exists (select 1 from TASK where ID = 89);
