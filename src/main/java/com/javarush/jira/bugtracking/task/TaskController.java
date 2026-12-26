@@ -4,6 +4,7 @@ import com.javarush.jira.bugtracking.Handlers;
 import com.javarush.jira.bugtracking.UserBelong;
 import com.javarush.jira.bugtracking.UserBelongRepository;
 import com.javarush.jira.bugtracking.task.to.ActivityTo;
+import com.javarush.jira.bugtracking.task.to.TagsTo;
 import com.javarush.jira.bugtracking.task.to.TaskTo;
 import com.javarush.jira.bugtracking.task.to.TaskToExt;
 import com.javarush.jira.bugtracking.task.to.TaskToFull;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Set;
 
 import static com.javarush.jira.common.BaseHandler.createdResponse;
 
@@ -125,6 +127,19 @@ public class TaskController {
     public void unAssign(@PathVariable long id, @NotBlank @RequestParam String userType) {
         log.info("unassign user {} as {} from task {}", AuthUser.authId(), userType, id);
         taskService.unAssign(id, userType, AuthUser.authId());
+    }
+
+    @GetMapping("/{id}/tags")
+    public Set<String> getTags(@PathVariable long id) {
+        log.info("get tags for task with id={}", id);
+        return taskService.getTags(id);
+    }
+
+    @PostMapping(path = "/{id}/tags", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void addTags(@PathVariable long id, @Valid @RequestBody TagsTo tagsTo) {
+        log.info("add tags {} to task with id={}", tagsTo.getTags(), id);
+        taskService.addTags(id, tagsTo.getTags());
     }
 
     @GetMapping("/{id}/comments")

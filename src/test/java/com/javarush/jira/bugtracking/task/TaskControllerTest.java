@@ -12,6 +12,9 @@ import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
+import java.util.List;
+import java.util.Map;
+
 import static com.javarush.jira.bugtracking.ObjectType.TASK;
 import static com.javarush.jira.bugtracking.task.TaskController.REST_URL;
 import static com.javarush.jira.bugtracking.task.TaskService.CANNOT_ASSIGN;
@@ -20,6 +23,7 @@ import static com.javarush.jira.bugtracking.task.TaskTestData.NOT_FOUND;
 import static com.javarush.jira.bugtracking.task.TaskTestData.*;
 import static com.javarush.jira.common.util.JsonUtil.writeValue;
 import static com.javarush.jira.login.internal.web.UserTestData.*;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -32,6 +36,7 @@ class TaskControllerTest extends AbstractControllerTest {
     private static final String ACTIVITIES_REST_URL = REST_URL + "/activities";
     private static final String ACTIVITIES_REST_URL_SLASH = REST_URL + "/activities/";
     private static final String CHANGE_STATUS = "/change-status";
+    private static final String TAGS = "/tags";
 
     private static final String PROJECT_ID = "projectId";
     private static final String SPRINT_ID = "sprintId";
@@ -589,5 +594,58 @@ class TaskControllerTest extends AbstractControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail", is(String
                         .format("Not found assignment with userType=%s for task {%d} for user {%d}", TASK_DEVELOPER, TASK1_ID, ADMIN_ID))));
+    }
+
+    private ResultActions addTags(long taskId, String... tags) throws Exception {
+        return perform(MockMvcRequestBuilders.post(TASKS_REST_URL_SLASH + taskId + TAGS)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(writeValue(Map.of("tags", List.of(tags)))));
+    }
+
+    private void checkTags(long taskId, String... tags) throws Exception {
+        perform(MockMvcRequestBuilders.get(TASKS_REST_URL_SLASH + taskId + TAGS))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", containsInAnyOrder(tags)));
+    }
+
+    @Test
+    @WithUserDetails(value = USER_MAIL)
+    void addTagsToTask() throws Exception {
+        checkTags(TASK1_ID);
+        addTags(TASK1_ID, "java", "spring").andExpect(status().isNoContent());
+        checkTags(TASK1_ID, "java", "spring");
+        checkTags(TASK2_ID);
+    }
+
+    @Test
+    @WithUserDetails(value = USER_MAIL)
+    void addTagsKeepsOldAndIgnoresDuplicates() throws Exception {
+        addTags(TASK1_ID, "java").andExpect(status().isNoContent());
+        addTags(TASK1_ID, "java", "sql").andExpect(status().isNoContent());
+        checkTags(TASK1_ID, "java", "sql");
+    }
+
+    @Test
+    @WithUserDetails(value = USER_MAIL)
+    void addTagsInvalid() throws Exception {
+        addTags(TASK1_ID).andExpect(status().isUnprocessableEntity());
+        addTags(TASK1_ID, "a").andExpect(status().isUnprocessableEntity());
+        addTags(TASK1_ID, "a".repeat(33)).andExpect(status().isUnprocessableEntity());
+        checkTags(TASK1_ID);
+    }
+
+    @Test
+    @WithUserDetails(value = USER_MAIL)
+    void tagsTaskNotFound() throws Exception {
+        addTags(NOT_FOUND, "java").andExpect(status().isNotFound());
+        perform(MockMvcRequestBuilders.get(TASKS_REST_URL_SLASH + NOT_FOUND + TAGS))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void tagsUnauthorized() throws Exception {
+        addTags(TASK1_ID, "java").andExpect(status().isUnauthorized());
+        perform(MockMvcRequestBuilders.get(TASKS_REST_URL_SLASH + TASK1_ID + TAGS))
+                .andExpect(status().isUnauthorized());
     }
 }

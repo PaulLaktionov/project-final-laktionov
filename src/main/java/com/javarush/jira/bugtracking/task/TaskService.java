@@ -21,6 +21,7 @@ import org.springframework.util.Assert;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import static com.javarush.jira.bugtracking.ObjectType.TASK;
 import static com.javarush.jira.bugtracking.task.TaskUtil.fillExtraFields;
@@ -130,6 +131,17 @@ public class TaskService {
                 .orElseThrow(() -> new NotFoundException(String
                         .format("Not found assignment with userType=%s for task {%d} for user {%d}", userType, id, userId)));
         assignment.setEndpoint(LocalDateTime.now());
+    }
+
+    @Transactional(readOnly = true)
+    public Set<String> getTags(long taskId) {
+        return Set.copyOf(handler.getRepository().getExisted(taskId).getTags());
+    }
+
+    @Transactional
+    public void addTags(long taskId, Set<String> tags) {
+        Task task = handler.getRepository().getExisted(taskId);
+        task.getTags().addAll(tags);
     }
 
     private void checkAssignmentActionPossible(long id, String userType, boolean assign) {
